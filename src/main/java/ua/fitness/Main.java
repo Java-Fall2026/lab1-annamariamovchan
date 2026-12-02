@@ -1,121 +1,75 @@
 package ua.fitness;
 
+import jakarta.validation.Validation;
+import jakarta.validation.Validator;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import ua.fitness.exception.DuplicateIdentityException;
-import ua.fitness.model.*;
-import ua.fitness.repository.GenericRepository;
-import ua.fitness.util.TrainerLoader;
+import ua.fitness.config.AppConfig;
+import ua.fitness.loader.DataLoader;
+import ua.fitness.loader.LoadResult;
+import ua.fitness.model.Member;
+import ua.fitness.model.MembershipPass;
+import ua.fitness.repository.MemberRepository;
+import ua.fitness.repository.MembershipPassRepository;
+import ua.fitness.storage.FileStorage;
 
+import java.io.IOException;
+import java.nio.file.Path;
 import java.time.LocalDate;
-import java.util.List;
 
 public class Main {
     private static final Logger log = LoggerFactory.getLogger(Main.class);
 
-    public static void main(String[] args) {
-        log.info("Starting Lab 4 execution");
+    public static void main(String[] args) throws IOException {
+        log.info("Starting Lab 6 execution");
 
-   
-        System.out.println("1. Три репозиторії різних типів");
+        System.out.println("1. Читання конфігурації");
+        AppConfig config = AppConfig.fromClasspath("app.properties");
+        Path membersFile = Path.of(config.require("data.members.file"));
+        Path passesFile = Path.of(config.require("data.passes.file"));
+        Path brokenFile = Path.of(config.require("data.broken.file"));
+        Path missingFile = Path.of(config.require("data.missing.file"));
+        Path savedFile = Path.of(config.require("data.saved.file"));
+        System.out.println("Файл учасників: " + membersFile);
+        System.out.println("Файл абонементів: " + passesFile);
 
-        GenericRepository<Trainer> trainerRepo =
-                new GenericRepository<>("trainers", Trainer::trainerId);
-        GenericRepository<Member> memberRepo =
-                new GenericRepository<>("members", m -> m.taxId());
+        Validator validator = Validation.buildDefaultValidatorFactory().getValidator();
+        FileStorage<Member> memberStorage = new FileStorage<>(Member.class);
+        MemberRepository members = new MemberRepository();
+        DataLoader<Member> memberLoader = new DataLoader<>(memberStorage, members, validator);
+        MembershipPassRepository passes = new MembershipPassRepository();
+        DataLoader<MembershipPass> passLoader =
+                new DataLoader<>(new FileStorage<>(MembershipPass.class), passes, validator);
 
-        GenericRepository<WorkoutSession> sessionRepo = new GenericRepository<>("sessions",
-                s -> s.getTrainer().trainerId() + "|" + s.getPass().passCode() + "|" + s.getSessionDate());
+        System.out.println("\n2. Завантаження JSON з учасниками");
+        printResult(memberLoader.load(membersFile));
 
-        Trainer ivan = new Trainer("TR-01", "Ivan Ivanenko", Specialty.GYM);
-        Trainer anna = new Trainer("TR-02", "Anna Petrenko", Specialty.YOGA);
-        Member member = new Member("M-1", "Olha Koval", LocalDate.of(2000, 5, 17));
-        MembershipPass pass = new MembershipPass("PASS-1", member, PassType.STANDARD,
-                LocalDate.now(), LocalDate.now().plusDays(30), 1500.0);
-        WorkoutSession session = new WorkoutSession(ivan, pass, LocalDate.now().plusDays(3), 60);
+        System.out.println("\n3. Завантаження YAML з абонементами");
+        printResult(passLoader.load(passesFile));
 
-        trainerRepo.add(ivan);
-        trainerRepo.add(anna);
-        memberRepo.add(member);
-        sessionRepo.add(session);
+        System.out.println("\n4. Синтаксично битий і неіснуючий файли");
+        printResult(memberLoader.load(brokenFile));
+        printResult(memberLoader.load(missingFile));
 
-        System.out.println("Тренерів: " + trainerRepo.size()
-                + ", учасників: " + memberRepo.size()
-                + ", тренувань: " + sessionRepo.size());
+        System.out.println("\n5. Зміна репозиторію й збереження в новий файл");
+        members.add(new Member("M-99", "Новий Учасник", LocalDate.of(1990, 1, 1)));
+        members.removeByIdentity("M-01");
+        memberStorage.save(savedFile, members.findAll());
+        System.out.println("Збережено учасників: " + members.size() + " -> " + savedFile);
 
-        
-        System.out.println("\n2. Пошук за identity");
-        System.out.println("TR-01 -> " + trainerRepo.findByIdentity("TR-01")
-                .map(Trainer::name).orElse("не знайдено"));
-        System.out.println("TR-99 -> " + trainerRepo.findByIdentity("TR-99")
-                .map(Trainer::name).orElse("не знайдено"));
-        System.out.println("M-1 -> " + memberRepo.findByIdentity("M-1")
-                .map(Member::fullName).orElse("не знайдено"));
-        System.out.println("M-404 -> " + memberRepo.findByIdentity("M-404")
-                .map(Member::fullName).orElse("не знайдено"));
+        System.out.println("\n6. Повторне завантаження збереженого файлу");
+        MemberRepository reloaded = new MemberRepository();
+        LoadResult again = new DataLoader<>(memberStorage, reloaded, validator).load(savedFile);
+        printResult(again);
+        System.out.println("Вміст збігається: " + members.findAll().equals(reloaded.findAll()));
 
-       
-        System.out.println("\n3. Наповнення репозиторію з CSV-файла");
-        GenericRepository<Trainer> csvRepo =
-                new GenericRepository<>("csv-trainers", Trainer::trainerId);
-        List<Trainer> loaded = TrainerLoader.loadTrainers("data/trainers.csv");
-        System.out.println("Зчитано коректних рядків: " + loaded.size());
+        log.info("Lab 6 execution finished successfully");
+    }
 
-        Trainer csvDuplicate = null;
-        for (Trainer t : loaded) {
-            try {
-                csvRepo.add(t);
-            } catch (DuplicateIdentityException e) {
-                csvDuplicate = t;
-                System.out.println("Дублікат із CSV відхилено: " + e.getMessage());
-            }
-        }
-        System.out.println("У репозиторії після CSV: " + csvRepo.size());
-
-        if (csvDuplicate != null) {
-            boolean added = csvRepo.addIfAbsent(csvDuplicate);
-            System.out.println("addIfAbsent для того ж дубліката повернув: " + added
-                    + " (розмір: " + csvRepo.size() + ")");
-        }
-
-
-        System.out.println("\n4. Дублікат: add проти addIfAbsent");
-        try {
-            trainerRepo.add(ivan);
-            System.out.println("add: дублікат додано (так не має бути)");
-        } catch (DuplicateIdentityException e) {
-            System.out.println("add: виняток -> " + e.getMessage());
-        }
-        boolean added = trainerRepo.addIfAbsent(ivan);
-        System.out.println("addIfAbsent: повернув " + added + ", виняток не виник");
-        System.out.println("Розмір репозиторію тренерів: " + trainerRepo.size());
-
-    
-        System.out.println("\n5. Видалення");
-        System.out.println("Видалення TR-02 (наявний): " + trainerRepo.removeByIdentity("TR-02"));
-        System.out.println("Видалення TR-02 ще раз (відсутній): " + trainerRepo.removeByIdentity("TR-02"));
-        System.out.println("Розмір після видалення: " + trainerRepo.size());
-
-
-        System.out.println("\n6. Логування всіх трьох рівнів");
-        System.out.println("INFO і WARN логує репозиторій (додавання, дублікати, пошук, видалення)");
-        try {
-            trainerRepo.add(null);
-        } catch (IllegalArgumentException e) {
-  
-            System.out.println("ERROR: add(null) -> " + e.getMessage());
-        }
-
-    
-        System.out.println("\n7. Перевірки з ЛР3");
-        TrainerLoader.loadTrainers("data/not_exists.csv");
-        try {
-            session.setDurationMinutes(-15);
-        } catch (IllegalArgumentException e) {
-            log.error("Setter validation failed: {}", e.getMessage());
-            System.out.println("Перехоплено помилку сеттера: " + e.getMessage());
-        }
-
-        log.info("Lab 4 execution finished successfully");
+    private static void printResult(LoadResult r) {
+        System.out.println("Прочитано: " + r.read() + ", додано: " + r.added()
+                + ", відкинуто: " + r.rejected().size());
+        r.rejected().forEach(rec ->
+                System.out.println("  відкинуто #" + rec.recordNumber() + ": " + rec.reason()));
     }
 }

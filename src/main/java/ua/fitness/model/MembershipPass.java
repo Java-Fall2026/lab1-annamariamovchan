@@ -1,23 +1,50 @@
 package ua.fitness.model;
 
-import ua.fitness.util.FitnessUtils;
-import java.time.LocalDate;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
+import ua.fitness.validation.EndAfterStart;
 
-public record MembershipPass(String passCode, Member member, PassType type, LocalDate startDate, LocalDate endDate, double price) {
-    public MembershipPass {
-        FitnessUtils.requireNotBlank(passCode, "passCode");
-        FitnessUtils.requireNotNull(member, "member");
-        FitnessUtils.requireNotNull(type, "type");
-        FitnessUtils.requireNotNull(startDate, "startDate");
-        FitnessUtils.requireNotNull(endDate, "endDate");
-        
-        if (startDate != null && endDate != null && !endDate.isAfter(startDate)) {
-            throw new IllegalArgumentException("endDate expected strictly after startDate, got: " + endDate);
-        }
-        FitnessUtils.requirePositive(price, "price");
+import java.time.LocalDate;
+import java.util.Comparator;
+
+@EndAfterStart
+public record MembershipPass(
+        @NotBlank(message = "Код абонемента не може бути порожнім")
+        String passCode,
+
+        @NotNull(message = "Власник абонемента обов'язковий")
+        @Valid
+        Member member,
+
+        @NotNull(message = "Тип абонемента обов'язковий")
+        PassType type,
+
+        @NotNull(message = "Дата початку обов'язкова")
+        LocalDate startDate,
+
+        @NotNull(message = "Дата завершення обов'язкова")
+        LocalDate endDate,
+
+        @Positive(message = "Ціна має бути строго більшою за нуль")
+        double price) implements Comparable<MembershipPass> {
+
+    private static final Comparator<MembershipPass> NATURAL =
+            Comparator.comparingDouble(MembershipPass::price)
+                    .thenComparing(MembershipPass::passCode)
+                    .thenComparing(MembershipPass::type)
+                    .thenComparing(MembershipPass::startDate)
+                    .thenComparing(MembershipPass::endDate)
+                    .thenComparing(Comparator.comparing(MembershipPass::member));
+
+    public static MembershipPass of(String passCode, Member member, PassType type,
+                                    LocalDate startDate, LocalDate endDate, double price) {
+        return new MembershipPass(passCode, member, type, startDate, endDate, price);
     }
 
-    public static MembershipPass of(String passCode, Member member, PassType type, LocalDate startDate, LocalDate endDate, double price) {
-        return new MembershipPass(passCode, member, type, startDate, endDate, price);
+    @Override
+    public int compareTo(MembershipPass other) {
+        return NATURAL.compare(this, other);
     }
 }

@@ -1,0 +1,18 @@
+- {passCode: P-01, member: {taxId: M-01, fullName: Olha Koval, birthDate: "2000-05-17"}, type: STANDARD, startDate: "2026-01-01", endDate: "2026-06-30", price: 100.2}
+- {passCode: P-02, member: {taxId: M-02, fullName: Andrii Bondar, birthDate: "1995-03-10"}, type: PREMIUM, startDate: "2026-01-01", endDate: "2026-06-30", price: 100.7}
+- {passCode: P-03, member: {taxId: M-03, fullName: Olha Melnyk, birthDate: "1990-01-01"}, type: STANDARD, startDate: "2026-02-01", endDate: "2026-12-31", price: 300.0}
+- {passCode: P-04, member: {taxId: M-04, fullName: Ivan Shevchenko, birthDate: "1988-07-21"}, type: VIP, startDate: "2026-03-01", endDate: "2026-09-30", price: 450.5}
+- {passCode: P-13, member: {taxId: M-01, fullName: Olha Koval, birthDate: "2000-05-17"}, type: STANDARD, startDate: "2026-01-01", endDate: "2026-06-30", price: 0}
+- {passCode: P-05, member: {taxId: M-05, fullName: Maria Tkachenko, birthDate: "2002-11-30"}, type: STUDENT, startDate: "2026-01-15", endDate: "2026-07-15", price: 80.0}
+- {passCode: P-06, member: {taxId: M-06, fullName: Petro Kovalenko, birthDate: "1999-02-14"}, type: STANDARD, startDate: "2026-04-01", endDate: "2026-10-01", price: 210.0}
+- {passCode: P-14, member: {taxId: M-02, fullName: Andrii Bondar, birthDate: "1995-03-10"}, type: PREMIUM, startDate: "2026-08-01", endDate: "2026-02-01", price: 200.0}
+- {passCode: P-07, member: {taxId: M-07, fullName: Sofia Lysenko, birthDate: "2004-09-09"}, type: PREMIUM, startDate: "2026-02-10", endDate: "2027-02-10", price: 520.0}
+- {passCode: P-08, member: {taxId: M-08, fullName: Dmytro Marchenko, birthDate: "1985-12-03"}, type: VIP, startDate: "2026-05-01", endDate: "2027-05-01", price: 999.99}
+- {passCode: P-03, member: {taxId: M-03, fullName: Olha Melnyk, birthDate: "1990-01-01"}, type: STANDARD, startDate: "2026-02-01", endDate: "2026-12-31", price: 310.0}
+- {passCode: "", member: {taxId: M-03, fullName: Olha Melnyk, birthDate: "1990-01-01"}, type: VIP, startDate: "2026-01-01", endDate: "2026-12-31", price: 500.0}
+- {passCode: P-09, member: {taxId: M-09, fullName: Iryna Savchenko, birthDate: "1993-06-18"}, type: STUDENT, startDate: "2026-09-01", endDate: "2027-06-30", price: 150.0}
+- {passCode: P-10, member: {taxId: M-10, fullName: Taras Boyko, birthDate: "1997-04-25"}, type: STANDARD, startDate: "2026-01-01", endDate: "2026-03-31", price: 59.9}
+- {passCode: P-16, member: {taxId: M-20, fullName: "", birthDate: "1990-01-01"}, type: VIP, startDate: "2026-01-01", endDate: "2026-12-31", price: 400.0}
+- {passCode: P-11, member: {taxId: M-11, fullName: Kateryna Polishchuk, birthDate: "2001-08-12"}, type: PREMIUM, startDate: "2026-06-01", endDate: "2026-12-01", price: 330.0}
+- {passCode: P-12, member: {taxId: M-12, fullName: Oleksandr Kravchenko, birthDate: "1992-10-05"}, type: STANDARD, startDate: "2026-07-01", endDate: "2027-01-01", price: 275.5}
+- {passCode: P-17, member: {taxId: M-04, fullName: Ivan Shevchenko, birthDate: "1988-07-21"}, startDate: "2026-01-01", endDate: "2026-12-31", price: 100.0}

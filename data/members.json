@@ -1,0 +1,20 @@
+[
+  {"taxId": "M-01", "fullName": "Olha Koval", "birthDate": "2000-05-17"},
+  {"taxId": "M-02", "fullName": "Andrii Bondar", "birthDate": "1995-03-10"},
+  {"taxId": "M-03", "fullName": "Olha Melnyk", "birthDate": "1990-01-01"},
+  {"taxId": "M-04", "fullName": "Ivan Shevchenko", "birthDate": "1988-07-21"},
+  {"taxId": "M-05", "fullName": "Maria Tkachenko", "birthDate": "2002-11-30"},
+  {"taxId": "M-06", "fullName": "Petro Kovalenko", "birthDate": "1999-02-14"},
+  {"taxId": "M-13", "fullName": "", "birthDate": "1996-01-01"},
+  {"taxId": "M-07", "fullName": "Sofia Lysenko", "birthDate": "2004-09-09"},
+  {"taxId": "M-08", "fullName": "Dmytro Marchenko", "birthDate": "1985-12-03"},
+  {"taxId": "M-14", "fullName": "Future Person", "birthDate": "2030-05-01"},
+  {"taxId": "M-09", "fullName": "Iryna Savchenko", "birthDate": "1993-06-18"},
+  {"taxId": "M-10", "fullName": "Taras Boyko", "birthDate": "1997-04-25"},
+  {"taxId": "M-03", "fullName": "Olha Melnyk Duplicate", "birthDate": "1990-01-01"},
+  {"taxId": "M 15!", "fullName": "Bad Id", "birthDate": "1994-05-05"},
+  {"taxId": "M-11", "fullName": "Kateryna Polishchuk", "birthDate": "2001-08-12"},
+  {"taxId": "M-16", "fullName": "Young Member", "birthDate": "2015-03-01"},
+  {"taxId": "M-12", "fullName": "Oleksandr Kravchenko", "birthDate": "1992-10-05"},
+  {"taxId": "M-17", "fullName": "No Birth Date"}
+]
