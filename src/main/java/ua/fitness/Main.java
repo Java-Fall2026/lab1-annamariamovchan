@@ -1,9 +1,10 @@
 package ua.fitness;
 
 import jakarta.validation.Validation;
-import jakarta.validation.Validator;
+import jakarta.validation.ValidatorFactory;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import ua.fitness.api.ApiServer;
 import ua.fitness.config.AppConfig;
 import ua.fitness.loader.DataLoader;
 import ua.fitness.loader.LoadResult;
@@ -14,62 +15,74 @@ import ua.fitness.repository.MembershipPassRepository;
 import ua.fitness.storage.FileStorage;
 
 import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
-import java.time.LocalDate;
 
 public class Main {
     private static final Logger log = LoggerFactory.getLogger(Main.class);
 
-    public static void main(String[] args) throws IOException {
-        log.info("Starting Lab 6 execution");
+    public static void main(String[] args) throws Exception {
+        log.info("Starting Lab 7 execution");
 
         System.out.println("1. Читання конфігурації");
         AppConfig config = AppConfig.fromClasspath("app.properties");
-        Path membersFile = Path.of(config.require("data.members.file"));
-        Path passesFile = Path.of(config.require("data.passes.file"));
-        Path brokenFile = Path.of(config.require("data.broken.file"));
-        Path missingFile = Path.of(config.require("data.missing.file"));
-        Path savedFile = Path.of(config.require("data.saved.file"));
-        System.out.println("Файл учасників: " + membersFile);
-        System.out.println("Файл абонементів: " + passesFile);
+        int port = parsePort(config.require("server.port"));
+        Path membersIn = Path.of(config.require("data.members.file"));
+        Path passesIn = Path.of(config.require("data.passes.file"));
+        Path membersOut = Path.of(config.require("data.members.out"));
+        Path passesOut = Path.of(config.require("data.passes.out"));
 
-        Validator validator = Validation.buildDefaultValidatorFactory().getValidator();
         FileStorage<Member> memberStorage = new FileStorage<>(Member.class);
+        FileStorage<MembershipPass> passStorage = new FileStorage<>(MembershipPass.class);
         MemberRepository members = new MemberRepository();
-        DataLoader<Member> memberLoader = new DataLoader<>(memberStorage, members, validator);
         MembershipPassRepository passes = new MembershipPassRepository();
-        DataLoader<MembershipPass> passLoader =
-                new DataLoader<>(new FileStorage<>(MembershipPass.class), passes, validator);
 
-        System.out.println("\n2. Завантаження JSON з учасниками");
-        printResult(memberLoader.load(membersFile));
+        System.out.println("\n2. Завантаження файлів");
+        try (ValidatorFactory factory = Validation.buildDefaultValidatorFactory()) {
+            System.out.println("Учасники:");
+            printResult(new DataLoader<>(memberStorage, members, factory.getValidator()).load(membersIn));
+            System.out.println("Абонементи:");
+            printResult(new DataLoader<>(passStorage, passes, factory.getValidator()).load(passesIn));
+        }
 
-        System.out.println("\n3. Завантаження YAML з абонементами");
-        printResult(passLoader.load(passesFile));
+        System.out.println("\n3. Запуск сервера");
+        ApiServer server = new ApiServer(port, members, passes);
+        server.start();
+        System.out.println("Сервер запущено: http://localhost:" + server.port() + "/api/members");
+        System.out.println("Для зупинки натисніть Ctrl+C: дані буде збережено в " + membersOut + " і " + passesOut);
 
-        System.out.println("\n4. Синтаксично битий і неіснуючий файли");
-        printResult(memberLoader.load(brokenFile));
-        printResult(memberLoader.load(missingFile));
+        Runtime.getRuntime().addShutdownHook(new Thread(() -> {
+            try {
+                server.stop();
+                save(memberStorage, membersOut, members);
+                save(passStorage, passesOut, passes);
+                System.out.println("Сервер зупинено, дані збережено");
+            } catch (Exception e) {
+                log.error("Shutdown failed", e);
+            }
+        }));
+    }
 
-        System.out.println("\n5. Зміна репозиторію й збереження в новий файл");
-        members.add(new Member("M-99", "Новий Учасник", LocalDate.of(1990, 1, 1)));
-        members.removeByIdentity("M-01");
-        memberStorage.save(savedFile, members.findAll());
-        System.out.println("Збережено учасників: " + members.size() + " -> " + savedFile);
+    private static <T> void save(FileStorage<T> storage, Path file,
+                                 ua.fitness.repository.GenericRepository<T> repository) throws IOException {
+        Path parent = file.getParent();
+        if (parent != null) {
+            Files.createDirectories(parent);
+        }
+        storage.save(file, repository.findAll());
+        log.info("Saved {} records to {}", repository.size(), file);
+    }
 
-        System.out.println("\n6. Повторне завантаження збереженого файлу");
-        MemberRepository reloaded = new MemberRepository();
-        LoadResult again = new DataLoader<>(memberStorage, reloaded, validator).load(savedFile);
-        printResult(again);
-        System.out.println("Вміст збігається: " + members.findAll().equals(reloaded.findAll()));
-
-        log.info("Lab 6 execution finished successfully");
+    private static int parsePort(String value) {
+        try {
+            return Integer.parseInt(value);
+        } catch (NumberFormatException e) {
+            throw new IllegalStateException("Invalid value of server.port: " + value, e);
+        }
     }
 
     private static void printResult(LoadResult r) {
-        System.out.println("Прочитано: " + r.read() + ", додано: " + r.added()
+        System.out.println("  Прочитано: " + r.read() + ", додано: " + r.added()
                 + ", відкинуто: " + r.rejected().size());
-        r.rejected().forEach(rec ->
-                System.out.println("  відкинуто #" + rec.recordNumber() + ": " + rec.reason()));
     }
 }

@@ -1,0 +1,133 @@
+@host = http://localhost:8080
+
+### ===== MEMBERS =====
+
+### GET колекції (200)
+GET {{host}}/api/members
+
+### GET з сортуванням, фільтром і пагінацією (200)
+GET {{host}}/api/members?name=olha&sort=birthDate&order=DESC&limit=5&offset=0
+
+### GET за діапазоном дат народження (200)
+GET {{host}}/api/members?bornFrom=1990-01-01&bornTo=1995-12-31
+
+### GET за identity (200)
+GET {{host}}/api/members/M-01
+
+### GET відсутнього (404)
+GET {{host}}/api/members/M-999
+
+### POST валідного (201 + Location)
+POST {{host}}/api/members
+Content-Type: application/json
+
+{"taxId": "M-100", "fullName": "Тарас Шевченко", "birthDate": "1990-03-09"}
+
+### GET створеного з кирилицею (200)
+GET {{host}}/api/members/M-100
+
+### PUT наявного (200)
+PUT {{host}}/api/members/M-100
+Content-Type: application/json
+
+{"taxId": "M-100", "fullName": "Тарас Григорович", "birthDate": "1990-03-09"}
+
+### PUT, identity в тілі не збігається зі шляхом (400)
+PUT {{host}}/api/members/M-100
+Content-Type: application/json
+
+{"taxId": "M-200", "fullName": "Інший", "birthDate": "1990-03-09"}
+
+### PUT відсутнього (404)
+PUT {{host}}/api/members/M-404
+Content-Type: application/json
+
+{"taxId": "M-404", "fullName": "Ніхто", "birthDate": "1990-03-09"}
+
+### DELETE (204)
+DELETE {{host}}/api/members/M-100
+
+### DELETE відсутнього (404)
+DELETE {{host}}/api/members/M-100
+
+### ===== PASSES =====
+
+### GET колекції (200)
+GET {{host}}/api/passes
+
+### GET: мін. ціна, сортування, ліміт (200)
+GET {{host}}/api/passes?minPrice=100&sort=price&order=DESC&limit=5
+
+### GET за типом і ціною (200)
+GET {{host}}/api/passes?type=STANDARD&minPrice=200
+
+### GET агрегація (200)
+GET {{host}}/api/passes/stats
+
+### GET за identity (200)
+GET {{host}}/api/passes/P-01
+
+### POST валідного (201)
+POST {{host}}/api/passes
+Content-Type: application/json
+
+{"passCode": "P-100", "member": {"taxId": "M-01", "fullName": "Olha Koval", "birthDate": "2000-05-17"}, "type": "VIP", "startDate": "2026-01-01", "endDate": "2026-12-31", "price": 500.5}
+
+### ===== ПОМИЛКИ =====
+
+### 400: невалідне тіло, кілька порушень + власна анотація
+POST {{host}}/api/passes
+Content-Type: application/json
+
+{"passCode": "", "member": {"taxId": "M-01", "fullName": "Olha Koval", "birthDate": "2000-05-17"}, "type": "VIP", "startDate": "2026-12-31", "endDate": "2026-01-01", "price": -5}
+
+### 400: синтаксично битий JSON
+POST {{host}}/api/members
+Content-Type: application/json
+
+{"taxId": "M-101" "fullName": "Broken"
+
+### 400: невідоме поле в тілі
+POST {{host}}/api/members
+Content-Type: application/json
+
+{"taxId": "M-102", "fullName": "Extra", "birthDate": "1990-01-01", "nickname": "x"}
+
+### 400: невідоме значення sort
+GET {{host}}/api/members?sort=abc
+
+### 400: order=SIDEWAYS
+GET {{host}}/api/members?order=SIDEWAYS
+
+### 400: limit від'ємний
+GET {{host}}/api/members?limit=-5
+
+### 400: limit не число
+GET {{host}}/api/members?limit=abc
+
+### 404: шлях, якого немає
+GET {{host}}/api/unknown
+
+### 404: зайвий сегмент шляху
+GET {{host}}/api/members/M-01/extra
+
+### 405: DELETE на колекцію
+DELETE {{host}}/api/members
+
+### 405: POST на елемент
+POST {{host}}/api/members/M-01
+Content-Type: application/json
+
+{"taxId": "M-01", "fullName": "X", "birthDate": "1990-01-01"}
+
+### 409: дублікат
+POST {{host}}/api/members
+Content-Type: application/json
+
+{"taxId": "M-01", "fullName": "Дублікат", "birthDate": "1990-01-01"}
+
+### 415: не той Content-Type
+POST {{host}}/api/members
+Content-Type: text/plain
+
+{"taxId": "M-103", "fullName": "Text", "birthDate": "1990-01-01"}

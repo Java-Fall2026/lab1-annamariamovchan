@@ -4,14 +4,15 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import ua.fitness.exception.DuplicateIdentityException;
 
+import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-
-import java.util.Comparator;
 import java.util.stream.Stream;
+
 
 public class GenericRepository<T> {
     private static final Logger log = LoggerFactory.getLogger(GenericRepository.class);
@@ -31,7 +32,8 @@ public class GenericRepository<T> {
         this.extractor = extractor;
     }
 
-    public void add(T item) {
+    
+    public synchronized void add(T item) {
         String id = validatedIdentity(item);
         if (items.containsKey(id)) {
             log.warn("Duplicate rejected in '{}': {}", name, id);
@@ -41,7 +43,7 @@ public class GenericRepository<T> {
         log.info("Added to '{}': {}", name, id);
     }
 
-    public boolean addIfAbsent(T item) {
+    public synchronized boolean addIfAbsent(T item) {
         String id = validatedIdentity(item);
         if (items.containsKey(id)) {
             log.warn("Duplicate skipped in '{}': {}", name, id);
@@ -52,8 +54,7 @@ public class GenericRepository<T> {
         return true;
     }
 
-
-    public void addAll(Collection<T> toAdd) {
+    public synchronized void addAll(Collection<T> toAdd) {
         if (toAdd == null) {
             log.error("addAll called with null collection in '{}'", name);
             throw new IllegalArgumentException("items must not be null");
@@ -63,7 +64,19 @@ public class GenericRepository<T> {
         }
     }
 
-    public boolean removeByIdentity(String identity) {
+    
+    public synchronized boolean replace(T item) {
+        String id = validatedIdentity(item);
+        if (!items.containsKey(id)) {
+            log.warn("Nothing to replace in '{}': {}", name, id);
+            return false;
+        }
+        items.put(id, item);
+        log.info("Replaced in '{}': {}", name, id);
+        return true;
+    }
+
+    public synchronized boolean removeByIdentity(String identity) {
         if (items.remove(identity) != null) {
             log.info("Removed from '{}': {}", name, identity);
             return true;
@@ -72,7 +85,7 @@ public class GenericRepository<T> {
         return false;
     }
 
-    public Optional<T> findByIdentity(String identity) {
+    public synchronized Optional<T> findByIdentity(String identity) {
         Optional<T> result = Optional.ofNullable(items.get(identity));
         if (result.isPresent()) {
             log.info("Found in '{}': {}", name, identity);
@@ -82,11 +95,11 @@ public class GenericRepository<T> {
         return result;
     }
 
-    public List<T> findAll() {
+    public synchronized List<T> findAll() {
         return List.copyOf(items.values());
     }
 
-    public List<T> findAllSorted(Comparator<T> comparator) {
+    public synchronized List<T> findAllSorted(Comparator<T> comparator) {
         if (comparator == null) {
             throw new IllegalArgumentException("comparator must not be null");
         }
@@ -95,7 +108,7 @@ public class GenericRepository<T> {
                 .toList();
     }
 
-    public List<T> findAllSortedByIdentity(SortOrder order) {
+    public synchronized List<T> findAllSortedByIdentity(SortOrder order) {
         if (order == null) {
             throw new IllegalArgumentException("order must not be null");
         }
@@ -110,12 +123,18 @@ public class GenericRepository<T> {
         return result;
     }
 
-    public Stream<T> stream() {
-        return items.values().stream();
-    }    
 
-    public int size() {
+    public synchronized Stream<T> stream() {
+        return new ArrayList<>(items.values()).stream();
+    }
+
+    public synchronized int size() {
         return items.size();
+    }
+
+
+    public String identityOf(T item) {
+        return validatedIdentity(item);
     }
 
     private String validatedIdentity(T item) {

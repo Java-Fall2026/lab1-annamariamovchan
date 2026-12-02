@@ -30,6 +30,7 @@ dependencies {
     testImplementation 'org.junit.jupiter:junit-jupiter'
     testRuntimeOnly    'org.junit.platform:junit-platform-launcher'
     implementation 'org.slf4j:slf4j-api:2.0.9'
+    implementation 'org.eclipse.jetty.ee10:jetty-ee10-servlet:12.0.14'
     runtimeOnly 'ch.qos.logback:logback-classic:1.4.11'
     implementation platform('com.fasterxml.jackson:jackson-bom:2.17.2')
     implementation 'com.fasterxml.jackson.core:jackson-databind'
@@ -37,6 +38,7 @@ dependencies {
     implementation 'com.fasterxml.jackson.datatype:jackson-datatype-jsr310'
     implementation 'org.hibernate.validator:hibernate-validator:8.0.1.Final'
     runtimeOnly 'org.glassfish.expressly:expressly:5.0.0'
+    
 }
  
 test {

@@ -1,22 +1,19 @@
 package ua.fitness.storage;
 
-import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.JavaType;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.SerializationFeature;
-import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+import ua.fitness.json.JsonMappers;
 
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 
-/** Reads and writes lists of T as JSON or YAML; the format is chosen by file extension. */
+
 public class FileStorage<T> {
     private final Class<T> type;
-    private final ObjectMapper jsonMapper = createMapper(new ObjectMapper());
-    private final ObjectMapper yamlMapper = createMapper(new ObjectMapper(new YAMLFactory()));
+    private final ObjectMapper jsonMapper = JsonMappers.json();
+    private final ObjectMapper yamlMapper = JsonMappers.yaml();
 
     public FileStorage(Class<T> type) {
         if (type == null) {
@@ -45,13 +42,5 @@ public class FileStorage<T> {
 
     private ObjectMapper mapperFor(DataFormat format) {
         return format == DataFormat.JSON ? jsonMapper : yamlMapper;
-    }
-
-    private static ObjectMapper createMapper(ObjectMapper mapper) {
-        mapper.registerModule(new JavaTimeModule());
-        // Dates as ISO strings (2026-11-02), not as arrays of numbers
-        mapper.disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
-        mapper.disable(DeserializationFeature.ADJUST_DATES_TO_CONTEXT_TIME_ZONE);
-        return mapper;
     }
 }
